@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1a1030">
+<title>Katzentoast – das Perpetuum mobile</title>
+<style>
+  :root { --bg1:#2a1650; --bg2:#0d0820; --jam:#c8102e; --gold:#ffd166; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(ellipse at 50% 40%, var(--bg1), var(--bg2) 70%);
+    color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    user-select:none; -webkit-user-select:none;
+  }
+  header { text-align:center; }
+  h1 { font-size: clamp(22px, 6vw, 34px); letter-spacing:.5px; }
+  h1 span { color: var(--gold); }
+  .sub { opacity:.7; font-size:14px; margin-top:6px; max-width:420px; line-height:1.4; }
+
+  .stage { flex:1; width:100%; display:flex; align-items:center; justify-content:center; perspective: 900px; position:relative; }
+  .float { animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(-10px); } 50% { transform: translateY(10px); } }
+  .toast {
+    width: min(62vw, 280px); aspect-ratio: 1 / 1.05; position:relative;
+    transform-style: preserve-3d;
+  }
+  .layer, .face { position:absolute; inset:0; }
+  .face { backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+  .face svg, .layer svg { width:100%; height:100%; display:block; }
+  .shadow {
+    position:absolute; bottom:8%; left:50%; width:50%; height:22px; transform:translateX(-50%);
+    background: radial-gradient(ellipse, rgba(0,0,0,.55), transparent 70%); filter: blur(4px);
+    animation: shadow 3s ease-in-out infinite;
+  }
+  @keyframes shadow { 0%,100% { transform:translateX(-50%) scale(.8); opacity:.5 } 50% { transform:translateX(-50%) scale(1); opacity:.8 } }
+
+  .stats { display:flex; gap:12px; justify-content:center; font-size:13px; opacity:.85; margin-bottom:12px; flex-wrap:wrap; }
+  .pill { background: rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); padding:6px 12px; border-radius:999px; }
+  .controls { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  button {
+    font: inherit; font-weight:700; font-size:15px; border:0; border-radius:14px; padding:13px 18px; cursor:pointer;
+    background: var(--gold); color:#2a1650; box-shadow: 0 4px 0 #b8892d; transition: transform .08s;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8892d; }
+  button.ghost { background: rgba(255,255,255,.12); color:#fff; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+  .hint { text-align:center; font-size:12px; opacity:.55; margin-top:10px; }
+
+  /* SCHEISS SCHWERKRAFT */
+  #boom {
+    position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    pointer-events:none; opacity:0; z-index:10; text-align:center; padding:20px;
+  }
+  #boom.on { animation: boom 2.6s ease-out forwards; }
+  #boom .big {
+    font-size: clamp(44px, 15vw, 110px); font-weight:900; line-height:.95; text-transform:uppercase;
+    color:#fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill;
+    text-shadow: 6px 6px 0 var(--jam), 12px 12px 0 #000;
+    transform: rotate(var(--rot, -6deg));
+  }
+  #boom .small { margin-top:18px; font-size:16px; font-weight:700; background:#000; padding:8px 14px; border-radius:10px; transform: rotate(2deg); }
+  @keyframes boom {
+    0% { opacity:0; transform: scale(3); }
+    12% { opacity:1; transform: scale(.9); }
+    18% { transform: scale(1.05); }
+    24%,80% { opacity:1; transform: scale(1); }
+    100% { opacity:0; transform: scale(1); }
+  }
+  body.shake { animation: shake .45s; }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0) } 20% { transform: translate(-12px,8px) rotate(-1deg) }
+    40% { transform: translate(10px,-10px) rotate(1deg) } 60% { transform: translate(-8px,6px) } 80% { transform: translate(6px,-4px) }
+  }
+  #intro {
+    position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:18px; padding:32px; text-align:center;
+    background: radial-gradient(ellipse at 50% 35%, #3b1f6e, #0d0820 75%);
+    transition: opacity .6s, transform .6s;
+  }
+  #intro.gone { opacity:0; transform: scale(1.1); pointer-events:none; }
+  #intro .introEmoji { font-size:56px; animation: float 2.4s ease-in-out infinite; }
+  #intro h2 { font-size: clamp(26px, 7.5vw, 44px); line-height:1.1; max-width:520px; }
+  #intro p { opacity:.75; font-size:15px; line-height:1.45; max-width:420px; }
+  #intro small { opacity:.4; font-size:11px; }
+  .flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:9; }
+  .flash.on { animation: flash .35s ease-out; }
+  @keyframes flash { 0% { opacity:.85 } 100% { opacity:0 } }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Der <span>Katzentoast</span></h1>
+    <p class="sub">Katzen landen immer auf den Pfoten. Marmeladenbrote immer auf der Marmelade. Beides zusammen? Dreht sich für immer. 🍞🐱</p>
+  </header>
+
+  <div class="stage">
+    <div class="float">
+      <div class="toast" id="toast"></div>
+    </div>
+    <div class="shadow"></div>
+  </div>
+
+  <footer>
+    <div class="stats">
+      <span class="pill">🔄 <b id="rpm">60</b> U/min</span>
+      <span class="pill">📉 Stürze: <b id="falls">0</b></span>
+      <span class="pill" id="sensorState">📡 Sensor aus</span>
+    </div>
+    <div class="controls">
+      <button id="enable">📡 Sturz-Sensor an</button>
+      <button class="ghost" id="test">💥 Sturz testen</button>
+    </div>
+    <p class="hint">Sensor an, Handy fallen lassen (bitte aufs Bett 🙏) – und schauen, was passiert.</p>
+  </footer>
+
+  <div id="intro">
+    <div class="introEmoji">🍞🐱📱</div>
+    <h2>Die App, die dafür sorgt, dass dein Handy nicht mehr kaputt geht.</h2>
+    <p>Basierend auf dem berühmten Experiment: Katze landet immer auf den Pfoten, Marmeladenbrot immer auf der Marmelade. Kombiniert = schwebt für immer.*</p>
+    <button id="start">Handy schützen 🛡️</button>
+    <small>*wissenschaftlich nicht ganz bestätigt</small>
+  </div>
+
+  <div class="flash" id="flash"></div>
+  <div id="boom"><div class="big">Scheiß<br>Schwerkraft!</div><div class="small" id="quip"></div></div>
+
+<script>
+// ---------- Toast bauen ----------
+const BREAD = "M30 92 C6 88 2 50 22 34 C30 10 70 2 100 4 C130 2 170 10 178 34 C198 50 194 88 170 92 L166 196 C166 204 160 208 152 208 L48 208 C40 208 34 204 34 196 Z";
+
+const jamSide = `
+<svg viewBox="0 0 200 212" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="crumb" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fbe3a6"/><stop offset="1" stop-color="#eec46f"/></radialGradient>
+    <radialGradient id="jamG" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ff4d6d"/><stop offset=".6" stop-color="#c8102e"/><stop offset="1" stop-color="#7a0019"/></radialGradient>
+  </defs>
+  <path d="${BREAD}" fill="#a8632a"/>
+  <path d="${BREAD}" fill="url(#crumb)" transform="translate(100 106) scale(.88) translate(-100 -106)"/>
+  <path d="M40 70 C35 48 60 30 95 32 C135 28 165 45 160 75 C170 100 162 130 165 150 C168 178 140 186 120 182 C100 192 70 190 55 178 C35 165 46 140 40 120 C30 100 46 88 40 70 Z" fill="url(#jamG)"/>
+  <ellipse cx="80" cy="66" rx="22" ry="9" fill="#fff" opacity=".35" transform="rotate(-20 80 66)"/>
+  <circle cx="122" cy="58" r="5" fill="#fff" opacity=".3"/>
+  <circle cx="70" cy="140" r="7" fill="#9b0020" opacity=".7"/>
+  <circle cx="132" cy="120" r="5" fill="#9b0020" opacity=".7"/>
+  <circle cx="105" cy="160" r="4" fill="#ff8fa3" opacity=".6"/>
+  <path d="M60 180 C58 192 66 196 64 204" stroke="#c8102e" stroke-width="7" fill="none" stroke-linecap="round"/>
+</svg>`;
+
+const catSide = `
+<svg viewBox="0 0 200 212" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="crumb2" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fbe3a6"/><stop offset="1" stop-color="#eec46f"/></radialGradient>
+  </defs>
+  <path d="${BREAD}" fill="#a8632a"/>
+  <path d="${BREAD}" fill="url(#crumb2)" transform="translate(100 106) scale(.88) translate(-100 -106)"/>
+  <!-- Schwanz -->
+  <path d="M150 170 C182 165 184 128 160 120" stroke="#e8892f" stroke-width="13" fill="none" stroke-linecap="round"/>
+  <path d="M160 120 C154 117 150 122 154 126" stroke="#c46a1b" stroke-width="13" fill="none" stroke-linecap="round"/>
+  <!-- Körper -->
+  <ellipse cx="100" cy="150" rx="52" ry="42" fill="#f29b3c"/>
+  <path d="M70 128 q8 -6 14 2 M112 122 q8 -6 14 2 M88 170 q10 -6 18 0" stroke="#c46a1b" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="100" cy="162" rx="26" ry="20" fill="#fde2c0"/>
+  <!-- Pfoten -->
+  <ellipse cx="74" cy="186" rx="14" ry="9" fill="#fde2c0"/>
+  <ellipse cx="126" cy="186" rx="14" ry="9" fill="#fde2c0"/>
+  <!-- Kopf -->
+  <path d="M58 70 L64 28 L88 52 Z" fill="#f29b3c"/>
+  <path d="M142 70 L136 28 L112 52 Z" fill="#f29b3c"/>
+  <path d="M66 62 L68 40 L82 54 Z" fill="#ffb3c1"/>
+  <path d="M134 62 L132 40 L118 54 Z" fill="#ffb3c1"/>
+  <ellipse cx="100" cy="82" rx="46" ry="38" fill="#f29b3c"/>
+  <path d="M88 50 l3 12 M100 47 l0 13 M112 50 l-3 12" stroke="#c46a1b" stroke-width="4" stroke-linecap="round"/>
+  <!-- Augen -->
+  <ellipse cx="82" cy="80" rx="9" ry="11" fill="#fff"/>
+  <ellipse cx="118" cy="80" rx="9" ry="11" fill="#fff"/>
+  <ellipse cx="84" cy="82" rx="5" ry="8" fill="#1d1d1d"/>
+  <ellipse cx="116" cy="82" rx="5" ry="8" fill="#1d1d1d"/>
+  <circle cx="86" cy="78" r="2" fill="#fff"/><circle cx="118" cy="78" r="2" fill="#fff"/>
+  <!-- Nase & Mund -->
+  <path d="M95 94 h10 l-5 6 Z" fill="#ff7a90"/>
+  <path d="M100 100 q-6 8 -12 3 M100 100 q6 8 12 3" stroke="#5a2e0c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- Schnurrhaare -->
+  <path d="M70 96 h-26 M70 102 l-24 6 M130 96 h26 M130 102 l24 6" stroke="#5a2e0c" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="68" cy="100" rx="7" ry="4" fill="#ff9aa9" opacity=".6"/>
+  <ellipse cx="132" cy="100" rx="7" ry="4" fill="#ff9aa9" opacity=".6"/>
+</svg>`;
+
+const crust = `<svg viewBox="0 0 200 212"><path d="${BREAD}" fill="#8a4f1f"/></svg>`;
+
+const toast = document.getElementById('toast');
+const DEPTH = 14; // Dicke in px
+let html = '';
+for (let i = 0; i < DEPTH; i++) {
+  const z = (i - DEPTH/2 + .5);
+  html += `<div class="layer" style="transform:translateZ(${z}px)">${crust}</div>`;
+}
+html += `<div class="face" style="transform:translateZ(${DEPTH/2}px)">${jamSide}</div>`;
+html += `<div class="face" style="transform:rotateY(180deg) translateZ(${DEPTH/2}px)">${catSide}</div>`;
+toast.innerHTML = html;
+
+// ---------- Rotation ----------
+const BASE = 1.0;            // Umdrehungen pro Sekunde (Grundtempo)
+let speed = BASE, angle = 0, tilt = 0, last = performance.now();
+const rpmEl = document.getElementById('rpm');
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  speed += (BASE - speed) * dt * 0.6;           // nach Sturz langsam wieder runter
+  angle = (angle + speed * 360 * dt) % 360;
+  tilt = Math.sin(now / 900) * 14;
+  toast.style.transform = `rotateX(${tilt}deg) rotateY(${angle}deg) rotateZ(${Math.sin(now/1300)*6}deg)`;
+  rpmEl.textContent = Math.round(speed * 60);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- Sturz ----------
+const quips = [
+  "Katze vs. Marmelade: unentschieden.",
+  "Newton hat angerufen. Er will sein Handy zurück.",
+  "Das Universum hat kurz gelaggt.",
+  "Antigravitations-Generator: noch im Beta-Test.",
+  "Murphy 1 : 0 Dein Display",
+  "Physik-Abo gekündigt? Zu spät.",
+  "Die Katze landete auf den Pfoten. Das Brot auf der Marmelade. Das Handy auf dem Boden.",
+  "Erdanziehung: immer da, wenn man sie nicht braucht."
+];
+let falls = 0;
+try { falls = +localStorage.getItem('katzentoast-falls') || 0; } catch(e) {}
+const fallsEl = document.getElementById('falls');
+fallsEl.textContent = falls;
+
+const boom = document.getElementById('boom'), flash = document.getElementById('flash'), quip = document.getElementById('quip');
+let cooldown = false;
+function scheissSchwerkraft() {
+  if (cooldown) return;
+  cooldown = true; setTimeout(() => cooldown = false, 2800);
+  falls++; fallsEl.textContent = falls;
+  try { localStorage.setItem('katzentoast-falls', falls); } catch(e) {}
+  speed = 6 + Math.random() * 6;               // Toast dreht durch
+  quip.textContent = quips[Math.floor(Math.random() * quips.length)];
+  boom.style.setProperty('--rot', (Math.random() * 16 - 8).toFixed(1) + 'deg');
+  boom.classList.remove('on'); flash.classList.remove('on'); document.body.classList.remove('shake');
+  void boom.offsetWidth;
+  boom.classList.add('on'); flash.classList.add('on'); document.body.classList.add('shake');
+  if (navigator.vibrate) navigator.vibrate([80, 40, 200]);
+  bonk();
+}
+
+// Kleiner "Bonk"-Sound
+let actx;
+function bonk() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square';
+    o.frequency.setValueAtTime(320, actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(40, actx.currentTime + .35);
+    g.gain.setValueAtTime(.25, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .4);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .4);
+  } catch(e) {}
+}
+
+// Freier Fall = Beschleunigung inkl. Schwerkraft nahe 0
+const sensorState = document.getElementById('sensorState');
+let freeSince = 0, listening = false;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x == null) return;
+  const mag = Math.sqrt(a.x*a.x + a.y*a.y + a.z*a.z);
+  const now = performance.now();
+  if (mag < 3) {                      // ~ Schwerelosigkeit
+    if (!freeSince) freeSince = now;
+    if (now - freeSince > 90) { scheissSchwerkraft(); freeSince = 0; }
+  } else freeSince = 0;
+}
+async function enableSensor() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch(e) {}
+  if (listening) return;
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      const r = await DeviceMotionEvent.requestPermission();
+      if (r !== 'granted') { sensorState.textContent = '🚫 Sensor verweigert'; return; }
+    }
+    if (typeof DeviceMotionEvent === 'undefined') { sensorState.textContent = '🖥️ Kein Sensor'; return; }
+    window.addEventListener('devicemotion', onMotion);
+    listening = true;
+    sensorState.textContent = '📡 Sensor scharf';
+    document.getElementById('enable').textContent = '✅ Sensor läuft';
+  } catch(e) { sensorState.textContent = '⚠️ Sensor-Fehler'; }
+}
+document.getElementById('enable').addEventListener('click', enableSensor);
+document.getElementById('test').addEventListener('click', () => {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+  scheissSchwerkraft();
+});
+document.getElementById('start').addEventListener('click', () => {
+  document.getElementById('intro').classList.add('gone');
+  enableSensor();
+});
+// Antippen des Toasts = Schwung geben
+toast.addEventListener('click', () => { speed += 2; });
+</script>
+</body>
+</html>
